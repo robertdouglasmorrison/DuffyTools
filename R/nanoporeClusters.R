@@ -12,13 +12,10 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 							results.path=paste( prefix, "NanoporeClusters",sep="."),
 							min.seq.per.cluster=5, min.pct.per.cluster=5, verbose=TRUE, plot=TRUE) {
 
-	library( "Biostrings", quietly=T)
-	library( "pwalign", quietly=T)
-	library( "plotrix", quietly=T)
-	
+	# remove all library() and require() statements.  Use explicit package calls
 
 	# use the Biostrings DNA scoring matrix
-	DNA.DM <- nucleotideSubstitutionMatrix()
+	DNA.DM <- pwalign::nucleotideSubstitutionMatrix()
 
 	# define local variables that are globally available inside the closure
 	FILE <- file
@@ -74,7 +71,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 		N.MERGES <<-  mergeClusters( final.pct.match=FINAL.PCT.MATCH)
 			
 		# when done, turn each cluster with enough members into an MSA object
-		MSAbyCluster( min.seq.per.cluster=MIN.SEQ.PER.CLUSTER, min.pct.per.cluster=MIN.SEQ.PER.CLUSTER, prefix=PREFIX)
+		MSAbyCluster( min.seq.per.cluster=MIN.SEQ.PER.CLUSTER, min.pct.per.cluster=MIN.PCT.PER.CLUSTER, prefix=PREFIX)
 		
 		# final step: if 2+ clusters, check their similarity
 		MultiClusterMSA()
@@ -128,7 +125,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 			ids <- ids[keep]
 		}
 		# final data will be DNAStringSet object
-		out <- DNAStringSet( seqs)
+		out <- Biostrings::DNAStringSet( seqs)
 		names(out) <- ids
 		return(out)
 	}
@@ -144,7 +141,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 			dna <- seqs[[i]]
 			aa <- DNAtoBestPeptide( as.character(dna))
 			if ( names(aa) %in% c( "FR4", "FR5", "FR6")) {
-				out[[i]] <- reverseComplement( dna)
+				out[[i]] <- Biostrings::reverseComplement( dna)
 				nRC <- nRC + 1
 			}
 		}
@@ -157,7 +154,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 	
 		# as we down sample to the max count of starting clusters, find sequences that deserve to be discarded or kept
 		N <- N.Raw <- length(seqs)	
-		slen <- nchar( seqs)
+		slen <- Biostrings::nchar( seqs)
 		if ( is.null( expected.size)) {
 			expected.size <- round( mean( slen))
 			if (VERBOSE) cat( "\nEstimating expected size of raw reads.  Expected =", expected.size,"bp")
@@ -174,7 +171,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 				trim <- (N.Raw-max.reads) / (N.Raw*2)
 			}
 			if (VERBOSE) cat( "  Trim % =", trim)
-			ord <- order( nchar(seqs))
+			ord <- order( Biostrings::nchar(seqs))
 			from <- round( N * trim)
 			to <- round( N * (1-trim))
 			keep <- ord[ from : to]
@@ -221,8 +218,8 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 	plotSeqLenHistogram <- function( seqsRaw=seqsRaw, seqsNet=seqsNet) {
 
 		# make a histogram of the sequence lengths, to show effect of trimming and selection
-		ncRaw <- nchar( seqsRaw)
-		ncNet <- nchar( seqsNet)
+		ncRaw <- Biostrings::nchar( seqsRaw)
+		ncNet <- Biostrings::nchar( seqsNet)
 		Nraw <- length(seqsRaw)
 		Nnet <- length(seqsNet)	
 		# set the breaks value to create ~50bp sized bins
@@ -245,7 +242,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 		# set up global storage for the sequence clusters
 		N.Seq <<- N.Clusters <<- N <- length(seqs)
 		Sequences <<- seqs
-		SequenceLens <<- nchar(seqs)
+		SequenceLens <<- Biostrings::nchar(seqs)
 		# start every cluster with one sequence
 		ClustMembers <<- vector( mode="list", length=N)
 		ClustSize <<- rep.int( 1, N)
@@ -374,7 +371,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 			# we found a case where this sequence is an exact substring of some other cluster.
 			# merge me into the shortest other cluster
 			if ( length( myClustHit) > 1) {
-				hitSeqLens <- nchar( Sequences[ myClustHit])
+				hitSeqLens <- Biostrings::nchar( Sequences[ myClustHit])
 				myClustHit <- myClustHit[ which.min( hitSeqLens)]
 			}
 			# we have a cluster that is the best (shortest) superstring of me.  Add me to that one
@@ -420,7 +417,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 				myPct <- mySize / nClust2
 				myColIndex <- round( sqrt(myPct) * 100)
 				myCol <- colRamp[ myColIndex]
-				draw.circle( Clust.X[i], Clust.Y[i], radius=(myRadius*scaleFactor), border=1, col=myCol)
+				plotrix::draw.circle( Clust.X[i], Clust.Y[i], radius=(myRadius*scaleFactor), border=1, col=myCol)
 				if ( mySize >= 10) text( Clust.X[i], Clust.Y[i], paste( round(mySize*100/N.Seq), "%", sep=""), cex=0.75)
 			}
 		}
@@ -483,10 +480,10 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 				bestBad <- which.max( paScore)
 				if ( paScore[bestBad] < (scoreThreshold[bestBad]*0.75)) next
 				bestOtherPtr <- otherPtrs[bestBad]
-				pa <- pairwiseAlignment( Sequences[bestOtherPtr], Sequences[myPtr], type="overlap", scoreOnly=F, 
+				pa <- pwalign::pairwiseAlignment( Sequences[bestOtherPtr], Sequences[myPtr], type="overlap", scoreOnly=F, 
 									substitutionMatrix=DNA.DM, gapOpening=4, gapExtension=4)
-				lenOverlap <- max( width(pattern(pa)), width(subject(pa)))
-				scorePA <- score(pa)
+				lenOverlap <- max( pwalign::width( pwalign::pattern(pa)), pwalign::width( pwalign::subject(pa)))
+				scorePA <- pwalign::score(pa)
 				scorePAthreshold <- lenOverlap * (pct.match / 100)
 				if( scorePA >= scorePAthreshold) goodHits <- bestBad[1]
 			}
@@ -561,7 +558,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 		mySeq <- Sequences[[ mySeqPtr]]
 		# measure the pairwise overlap of these
 		if (VERBOSE) cat( "\rPairwise Align Scores to calculate=", length(missing), "for seq #", mySeqPtr)
-		paScore <- pairwiseAlignment( otherSeqs, mySeq, type="overlap", scoreOnly=T, substitutionMatrix=DNA.DM, gapOpening=4, gapExtension=4)
+		paScore <- pwalign::pairwiseAlignment( otherSeqs, mySeq, type="overlap", scoreOnly=T, substitutionMatrix=DNA.DM, gapOpening=4, gapExtension=4)
 		# stuff these new scores back into the score matrix
 		ScoreMatrix[ otherSeqPtrs[missing], mySeqPtr] <<- paScore
 		# now re-extract and send them back

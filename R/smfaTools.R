@@ -165,6 +165,9 @@ correlate.TRA.to.ELISA <- function( tra, eu, group=NULL, PLOT=TRUE,
 	
 	# step 2: do the linear regression for each group
 	icOut <- pvOut <- r2Out <- vector( length=Ngrp)
+	icConfInt <- matrix( NA, nrow=Ngrp, ncol=2)
+	colnames(icConfInt) <- c( "2.5%", "97.5%")
+	lmOut <- vector( mode="list", length=Ngrp)
 	for ( ig in 1:Ngrp) {
 		use <- which( as.numeric(group) == ig)
 		
@@ -175,9 +178,14 @@ correlate.TRA.to.ELISA <- function( tra, eu, group=NULL, PLOT=TRUE,
 		b0 <- smlCoef[ 1, 1]
 		b1 <- smlCoef[ 2, 1]
 		pvOut[ig] <- smlCoef[ 2, 4]
-		r2Out[ig] <- summLM$r.squared
+		r2Out[ig] <- summLM$adj.r.squared
 		icValue <- ( ( log10( 100/(100-icThreshold)) - b0) / b1) ^ 2
 		icOut[ig] <- icValue
+		lmOut[[ig]] <- smlLM
+		# we were asked about 95% conf intervals
+		cf <- confint( smlLM)
+		icConfInt[ ig, 1] <- ( ( log10( 100/(100-icThreshold)) - cf[1,1]) / cf[2,1]) ^ 2
+		icConfInt[ ig, 2] <- ( ( log10( 100/(100-icThreshold)) - cf[1,2]) / cf[2,2]) ^ 2
 		
 		# draw the data
 		if (PLOT) {
@@ -214,7 +222,7 @@ correlate.TRA.to.ELISA <- function( tra, eu, group=NULL, PLOT=TRUE,
 	if (PLOT && Ngrp >= 1 && !is.na(legend.loc) && legend.cex > 0) {
 		legendText <- grpNames
 		if ( showIC) {
-			moreText <- paste( "IC", round(icThreshold), " = ", round(icOut), "EU  (P=", formatC(pvOut,format="e",digits=2), "  R2=", round(r2Out,digits=2), ")", sep="")
+			moreText <- paste( "IC", round(icThreshold), " = ", round(icOut), "EU  (P=", formatC(pvOut,format="e",digits=2), "  Adj.R2=", round(r2Out,digits=2), ")", sep="")
 			legendText <- paste( legendText, moreText)
 		}
 		if ( color.by == "group") {
@@ -225,6 +233,7 @@ correlate.TRA.to.ELISA <- function( tra, eu, group=NULL, PLOT=TRUE,
 		}
 	}
 	
-	out <- list( "IC"=icOut, "p.value"=pvOut, "r.squared"=r2Out)
+	names(lmOut) <- grpNames
+	out <- list( "IC"=icOut, "p.value"=pvOut, "adj.r.squared"=r2Out, "IC.ConfInt"=icConfInt, "models"=lmOut)
 	return(out)
 }
