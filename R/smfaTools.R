@@ -1,7 +1,6 @@
 # smfaTools.R -- low level SMFA helper functions
 
 # functions to calculate the main 4 SMFA metrics:  TRA and TBA, etc.
-
 # Notes from Jen Hume
 # For us the equations that Olga uses are:
 # TRA = (mean control oocyst number – mean test oocyst number) * 100 / mean control oocyst number

@@ -3,7 +3,6 @@
 # Overview:  start every sequence as its own cluster, then repeatedly merge by 
 #			declining pairwise similarity score threshold, to find the most common 
 #			sequences in a raw dataset.
-
 # set up the tool as a closure, to allow encapulation and access to the various parts
 
 
