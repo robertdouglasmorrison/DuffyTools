@@ -9,7 +9,7 @@
 nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected.aa.seq=NULL, final.pct.match=97, 
 							trim=0.01, prefix=sub("\\.f[aq](stq)?(\\.gz)?$","",basename(file)), 
 							results.path=paste( prefix, "NanoporeClusters",sep="."),
-							min.seq.per.cluster=5, min.pct.per.cluster=5, verbose=TRUE, plot=TRUE) {
+							min.seq.per.cluster=5, min.pct.per.cluster=3, verbose=TRUE, plot=TRUE) {
 
 	# remove all library() and require() statements.  Use explicit package calls
 
@@ -558,8 +558,10 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 		# measure the pairwise overlap of these
 		if (VERBOSE) cat( "\rPairwise Align Scores to calculate=", length(missing), "for seq #", mySeqPtr)
 		paScore <- pwalign::pairwiseAlignment( otherSeqs, mySeq, type="overlap", scoreOnly=T, substitutionMatrix=DNA.DM, gapOpening=4, gapExtension=4)
-		# stuff these new scores back into the score matrix
+		# stuff these new scores back into the score matrix.  
+		# Put them into both orientations, since this is a symmetric comparison.
 		ScoreMatrix[ otherSeqPtrs[missing], mySeqPtr] <<- paScore
+		ScoreMatrix[ mySeqPtr, otherSeqPtrs[missing]] <<- paScore
 		# now re-extract and send them back
 		scores <- ScoreMatrix[ otherSeqPtrs, mySeqPtr]
 		return( scores)
@@ -581,6 +583,7 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 		# for tallying percentage of used sequence, only count those with 2+ seqs
 		totalClustSeqs <- sum( ClustSize)
 		nout <- 0	
+		if (VERBOSE) cat( "\nStarting MSA on clusters..\n")
 		for ( i in 1:length(hasEnoughMembers)) {
 			k <- hasEnoughMembers[i]
 			mySize <- ClustSize[k]
@@ -723,6 +726,8 @@ nanoporeClusters <- function( file, max.reads=1000, expected.size=NULL, expected
 		}
 		faIN <- loadFasta( fset, verbose=F)
 		seqs <- faIN$seq
+		if (VERBOSE) cat( "\nDoing final 'All.Consensus.AA' MSA of large clusters.  N =", length(seqs))
+		
 		# simplify the descriptor line
 		names(seqs) <- faIN$desc <- sub( paste(PREFIX,"_Cluster[._]?",sep=""), "Clust", faIN$desc)
 		names(seqs) <- faIN$desc <- sub( "_Depth=[.0-9]+_", "_", names(seqs))
