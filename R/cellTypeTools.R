@@ -809,7 +809,8 @@
 # get the default reference to use for the given species
 `defaultCellTypeReference` <- function( optionsFile="Options.txt", speciesID=getCurrentSpecies()) {
 
-	defaultReference <- NA
+	# the options table tools treat NA as special case, so that cannot be the 'default'
+	defaultReference <- ""
 	if (speciesID %in% PARASITE_SPECIES) defaultReference <- "Parasite.LifeCycle"
 	if (speciesID %in% MAMMAL_SPECIES) defaultReference <- "28.Blood.CellTypes"
 	if (speciesID %in% BACTERIA_SPECIES) defaultReference <- "TB.Phenotypes"
