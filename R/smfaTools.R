@@ -186,7 +186,7 @@ correlate.TRA.to.ELISA <- function( tra, eu, group=NULL, PLOT=TRUE,
 		icConfInt[ ig, 1] <- ci1 <- (( log10( 100/(100-icThreshold)) - cf[1,1]) / cf[2,1]) ^ 2
 		icConfInt[ ig, 2] <- ci2 <- (( log10( 100/(100-icThreshold)) - cf[1,2]) / cf[2,2]) ^ 2
 		# these may need swapping, so first value is the lower one
-		if ( ic1 > ic2) {
+		if ( ci1 > ci2) {
 			icConfInt[ ig, 1] <- ci2
 			icConfInt[ ig, 2] <- ci1
 		}
